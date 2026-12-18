@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ArrowDownLeft,
   ArrowRight,
@@ -27,6 +27,8 @@ import {
   X,
 } from "lucide-react";
 import pic from "../assets/logo.png";
+import { AnimatedDropdown } from "@/components/animations/AnimatedDropdown";
+import useDropdownDismiss from "@/components/animations/useDropdownDismiss";
 
 type Role = "customer" | "provider" | "admin";
 type BookingStatus =
@@ -371,6 +373,8 @@ export default function MarketplaceWorkspace({
   const [category, setCategory] = useState("All services");
   const [toast, setToast] = useState("");
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const roleMenuRef = useRef<HTMLDivElement>(null);
+  const roleTriggerRef = useRef<HTMLButtonElement>(null);
 
   const unreadCount = notices.filter(
     (notice) => notice.role === role && !notice.read,
@@ -538,6 +542,8 @@ export default function MarketplaceWorkspace({
     setPage("Overview");
     setMobileNavOpen(false);
   };
+  const closeRoleMenu = useCallback(() => setIsRoleOpen(false), []);
+  useDropdownDismiss(roleMenuRef, isRoleOpen, closeRoleMenu, roleTriggerRef);
   const changePage = (nextPage: Page) => {
     setPage(nextPage);
     setMobileNavOpen(false);
@@ -652,10 +658,19 @@ export default function MarketplaceWorkspace({
 
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Animated Custom Dropdown */}
-            <div className="relative">
+            <div className="relative" ref={roleMenuRef}>
               <button
+                ref={roleTriggerRef}
                 type="button"
                 onClick={() => setIsRoleOpen((prev) => !prev)}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowDown" || isRoleOpen) return;
+                  event.preventDefault();
+                  setIsRoleOpen(true);
+                  window.requestAnimationFrame(() => roleMenuRef.current?.querySelector<HTMLButtonElement>("[role='menuitem'][tabindex='0']")?.focus());
+                }}
+                aria-expanded={isRoleOpen}
+                aria-haspopup="menu"
                 className="flex items-center gap-2 rounded-xl border border-white/10 bg-[#151611] px-3.5 py-2 text-xs font-medium text-gray-200 shadow-sm transition-all duration-200 hover:border-[#E2BE58]/40 hover:bg-[#1c1d17] focus:outline-none focus:ring-1 focus:ring-[#E2BE58]/50 sm:text-sm"
               >
                 <span className="capitalize">{role} preview</span>
@@ -667,35 +682,31 @@ export default function MarketplaceWorkspace({
                 />
               </button>
 
-              {/* Backdrop click outside to dismiss */}
-              {isRoleOpen && (
-                <div
-                  className="fixed inset-0 z-40"
-                  onClick={() => setIsRoleOpen(false)}
-                />
-              )}
-
-              {/* Popover Menu */}
-              <div
-                className={`absolute right-0 top-full z-50 mt-2 w-48 origin-top-right rounded-xl border border-white/10 bg-[#151611]/95 p-1.5 shadow-2xl backdrop-blur-xl transition-all duration-200 ease-out ${
-                  isRoleOpen
-                    ? "visible translate-y-0 scale-100 opacity-100"
-                    : "invisible -translate-y-2 scale-95 opacity-0 pointer-events-none"
-                }`}
-              >
+              <AnimatedDropdown open={isRoleOpen} role="menu" label="Preview workspace" className="absolute right-0 top-full z-50 mt-2 w-48 origin-top-right rounded-xl border border-white/10 bg-[#151611]/95 p-1.5 shadow-2xl backdrop-blur-xl">
                 {[
                   { value: "customer", label: "Customer preview" },
                   { value: "provider", label: "Provider preview" },
                   { value: "admin", label: "Admin preview" },
-                ].map((option) => {
+                ].map((option, index, options) => {
                   const isActive = role === option.value;
                   return (
                     <button
                       key={option.value}
                       type="button"
+                      role="menuitem"
+                      tabIndex={isActive ? 0 : -1}
+                      onKeyDown={(event) => {
+                        if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Home" && event.key !== "End") return;
+                        event.preventDefault();
+                        const items = event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>("[role='menuitem']");
+                        if (!items?.length) return;
+                        const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? options.length - 1 : (index + (event.key === "ArrowDown" ? 1 : options.length - 1)) % options.length;
+                        items[nextIndex]?.focus();
+                      }}
                       onClick={() => {
                         changeRole(option.value as Role);
                         setIsRoleOpen(false);
+                        roleTriggerRef.current?.focus();
                       }}
                       className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition-all duration-150 sm:text-sm ${
                         isActive
@@ -710,7 +721,7 @@ export default function MarketplaceWorkspace({
                     </button>
                   );
                 })}
-              </div>
+              </AnimatedDropdown>
             </div>
 
             <button

@@ -1,19 +1,21 @@
-import React, { useState } from "react";
-import {
-  Camera,
-  MapPin,
-  Briefcase,
-  DollarSign,
-  Sparkles,
-  Check,
-  ArrowRight,
-  ArrowLeft,
-} from "lucide-react";
+import { useState } from "react";
+import { DollarSign, Check, ArrowRight, ArrowLeft } from "lucide-react";
 
 interface OnboardingWizardProps {
   isOpen: boolean;
   role: "customer" | "provider";
-  onComplete: (profileData: any) => void;
+  onComplete: (profileData: {
+    phoneNumber: string;
+    location: string;
+    preferredEvents: string[];
+    companyName: string;
+    primaryCategory: string;
+    tagline: string;
+    bio: string;
+    baseRate: string;
+    gearList: string[];
+    instagramHandle: string;
+  }) => void;
 }
 
 const NIGERIAN_LOCATIONS = [

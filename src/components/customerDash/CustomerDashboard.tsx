@@ -1,20 +1,13 @@
 import React, { useState } from "react";
 import {
   Calendar,
-  Clock,
   CheckCircle2,
-  AlertCircle,
   MessageSquare,
-  Search,
-  Filter,
-  DollarSign,
-  UserCheck,
   ChevronRight,
   ShieldCheck,
-  Star,
   Download,
 } from "lucide-react";
-import { BookingRequest } from "@/types";
+import type { BookingRequest } from "@/types";
 
 interface CustomerDashboardProps {
   customerName?: string;

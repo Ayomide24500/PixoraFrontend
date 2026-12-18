@@ -1,14 +1,17 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Mail,
-  Phone,
   MapPin,
   Send,
   HelpCircle,
   ChevronDown,
   ShieldCheck,
-  MessageSquare,
+  ArrowLeft,
+  Loader2,
 } from "lucide-react";
+import { contactSubmit } from "@/api";
+import { getApiErrorMessage } from "@/api/client";
 
 interface FAQItem {
   question: string;
@@ -17,9 +20,9 @@ interface FAQItem {
 
 const FAQS: FAQItem[] = [
   {
-    question: "How does the Pixora escrow payment protection work?",
+    question: "How are payments handled on Pixora?",
     answer:
-      "When a client submits a booking request, payment is held securely in Pixora Escrow. Funds are only released to the creative provider after the shoot is completed and deliverables are confirmed by the client.",
+      "Customers pay providers directly. Pixora can record a declared payment and the provider's confirmation, but Pixora does not hold, transfer, or refund funds.",
   },
   {
     question: "How do creators become Verified on Pixora?",
@@ -29,21 +32,46 @@ const FAQS: FAQItem[] = [
   {
     question: "What happens if a shoot gets cancelled or rescheduled?",
     answer:
-      "Cancellations made 48 hours prior to the scheduled shoot receive a 100% full escrow refund. Rescheduling is free of charge upon mutual agreement between client and creator.",
+      "Contact the provider through your booking conversation to discuss cancellation or rescheduling. Any payment already made is handled directly between the customer and provider.",
   },
 ];
 
 export const ContactPage: React.FC = () => {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [formSubmitted, setFormSubmitted] = useState(false);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [topic, setTopic] = useState("Booking & Payment Query");
+  const [message, setMessage] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setFormSubmitted(true);
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const apiResult1 = await contactSubmit({ name, email, topic, message });
+      if (apiResult1 instanceof Error) throw apiResult1;
+      setFormSubmitted(true);
+    } catch (err) {
+      setErrorMsg(getApiErrorMessage(err));
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-[#0D0E11] text-white p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-12">
+    <div className="min-h-screen bg-pixora-dark text-white p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto space-y-12">
+      <div className="flex items-center justify-between">
+        <Link
+          to="/"
+          className="inline-flex items-center gap-2 text-xs text-gray-400 hover:text-pixora-gold transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Pixora Home</span>
+        </Link>
+      </div>
       {/* Page Header */}
       <div className="text-center max-w-2xl mx-auto space-y-3">
         <span className="px-3 py-1 bg-[#D4AF37]/10 border border-[#D4AF37]/30 text-[#D4AF37] rounded-full text-xs font-bold uppercase tracking-wider">
@@ -74,6 +102,11 @@ export const ContactPage: React.FC = () => {
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
+              {errorMsg && (
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
+                  {errorMsg}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold text-gray-400 mb-1">
@@ -82,6 +115,8 @@ export const ContactPage: React.FC = () => {
                   <input
                     type="text"
                     required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
                     placeholder="e.g. Ayo Adisa"
                     className="w-full bg-black/60 border border-[#282C37] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
                   />
@@ -93,6 +128,8 @@ export const ContactPage: React.FC = () => {
                   <input
                     type="email"
                     required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     placeholder="name@example.com"
                     className="w-full bg-black/60 border border-[#282C37] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
                   />
@@ -103,8 +140,12 @@ export const ContactPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-gray-400 mb-1">
                   Inquiry Topic
                 </label>
-                <select className="w-full bg-black/60 border border-[#282C37] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]">
-                  <option>Booking & Escrow Payment Query</option>
+                <select
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value)}
+                  className="w-full bg-black/60 border border-[#282C37] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
+                >
+                  <option>Booking & Payment Query</option>
                   <option>Provider Verification Request</option>
                   <option>Enterprise Production Partnership</option>
                   <option>Technical Platform Feedback</option>
@@ -118,6 +159,8 @@ export const ContactPage: React.FC = () => {
                 <textarea
                   rows={4}
                   required
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
                   placeholder="Tell us what you need assistance with..."
                   className="w-full bg-black/60 border border-[#282C37] rounded-xl p-3 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
                 />
@@ -125,10 +168,15 @@ export const ContactPage: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full py-3.5 bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-[#D4AF37]/10"
+                disabled={submitting}
+                className="w-full py-3.5 bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold text-xs uppercase tracking-wider rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer shadow-lg shadow-[#D4AF37]/10 disabled:opacity-60"
               >
-                <span>Submit Inquiry</span>
-                <Send className="w-4 h-4" />
+                {submitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+                <span>{submitting ? "Sending..." : "Submit Inquiry"}</span>
               </button>
             </form>
           )}

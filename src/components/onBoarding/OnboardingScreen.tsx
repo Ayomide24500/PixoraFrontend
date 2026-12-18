@@ -1,57 +1,62 @@
 import React, { useState } from "react";
 import {
   User,
-  Briefcase,
   Camera,
   CheckCircle2,
   Upload,
   ArrowRight,
   ShieldCheck,
   Sparkles,
-  MapPin,
-  Phone,
-  DollarSign,
-  FileText,
 } from "lucide-react";
-import { Role, CustomerProfile, ProviderProfile } from "../../types";
+import type { Role, CustomerProfile, ProviderProfile } from "../../types";
+import { useAuth } from "@/context/AuthContext";
+import { useCategories } from "@/hooks/usePixoraData";
 
 interface OnboardingScreenProps {
   initialRole: Role;
   onComplete: (data: {
     role: Role;
     profile: CustomerProfile | ProviderProfile;
+    idFile?: File | null;
   }) => void;
   onSkip?: () => void;
+  submitting?: boolean;
 }
 
 const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
   initialRole,
   onComplete,
   onSkip,
+  submitting = false,
 }) => {
+  const { user } = useAuth();
+  const { categories } = useCategories();
   const [role, setRole] = useState<Role>(
     initialRole === "admin" ? "customer" : initialRole,
   );
   const [step, setStep] = useState<number>(1);
+  const [idFile, setIdFile] = useState<File | null>(null);
 
   // Customer Form State
   const [customerData, setCustomerData] = useState<CustomerProfile>({
-    fullName: "",
-    email: "",
-    phone: "",
-    location: "Lagos, Nigeria",
-    preferredCategories: ["Photography"],
-    budgetPreference: "Standard (₦50k - ₦200k)",
+    fullName: user?.fullName || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    location: user?.location || "Lagos, Nigeria",
+    preferredCategories: user?.preferredCategories?.length
+      ? user.preferredCategories
+      : ["Photography"],
+    budgetPreference: user?.budgetPreference || "Standard (₦50k - ₦200k)",
   });
 
   // Provider Form State
   const [providerData, setProviderData] = useState<ProviderProfile>({
-    businessName: "",
-    email: "",
-    phone: "",
-    location: "Lagos, Nigeria",
+    businessName: user?.fullName || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
+    location: "Lekki, Lagos",
     primaryCategory: "Videography",
-    hourlyRate: 25000,
+    hourlyRate: 50000,
     bio: "",
     equipment: ["Sony A7IV", "DJI Ronin RS3"],
     idType: "National ID (NIN)",
@@ -98,6 +103,7 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
       if (!providerTermsAccepted) return;
       onComplete({
         role,
+        idFile,
         profile: {
           ...providerData,
           providerTermsAccepted: true,
@@ -324,10 +330,20 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                       }
                       className="w-full bg-black/60 border border-[#282C37] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#D4AF37]"
                     >
-                      <option value="Videography">Videography</option>
-                      <option value="Photography">Photography</option>
-                      <option value="Cinematography">Cinematography</option>
-                      <option value="Drone & Aerial">Drone & Aerial</option>
+                      {(categories.length > 0
+                        ? categories.map((c) => c.name)
+                        : [
+                            "Videography",
+                            "Photography",
+                            "Cinematography",
+                            "Drone & Aerial",
+                            "Event Coverage",
+                          ]
+                      ).map((name) => (
+                        <option key={name} value={name}>
+                          {name}
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
@@ -441,12 +457,20 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
                     Upload Government ID (NIN, Driver's License, or Voters Card)
                     to qualify for the Verified Badge.
                   </p>
-                  <div className="border-2 border-dashed border-[#282C37] hover:border-[#D4AF37]/50 rounded-xl p-4 text-center cursor-pointer transition-colors bg-black/20">
+                  <label className="block border-2 border-dashed border-[#282C37] hover:border-[#D4AF37]/50 rounded-xl p-4 text-center cursor-pointer transition-colors bg-black/20">
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      className="hidden"
+                      onChange={(e) => setIdFile(e.target.files?.[0] || null)}
+                    />
                     <Upload className="w-5 h-5 text-gray-400 mx-auto mb-1" />
                     <span className="text-xs text-gray-300">
-                      Click to attach ID document
+                      {idFile
+                        ? `Selected: ${idFile.name}`
+                        : "Click to attach ID document (optional during setup)"}
                     </span>
-                  </div>
+                  </label>
                 </div>
 
                 <div className="rounded-2xl border border-[#D4AF37]/25 bg-[#D4AF37]/[0.04] p-4">
@@ -491,12 +515,27 @@ const OnboardingScreen: React.FC<OnboardingScreenProps> = ({
               </button>
               <button
                 type="submit"
-                disabled={role === "provider" && !providerTermsAccepted}
-                className="px-8 py-3 bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-[#D4AF37]/10"
+                disabled={
+                  submitting || (role === "provider" && !providerTermsAccepted)
+                }
+                className="px-8 py-3 bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg shadow-[#D4AF37]/10 disabled:opacity-50"
               >
-                Complete Registration & Launch
+                {submitting
+                  ? "Saving Profile..."
+                  : "Complete Registration & Launch"}
               </button>
             </div>
+            {onSkip && (
+              <div className="text-center">
+                <button
+                  type="button"
+                  onClick={onSkip}
+                  className="text-xs text-gray-500 hover:text-gray-300 underline"
+                >
+                  Skip for now and go to dashboard
+                </button>
+              </div>
+            )}
           </form>
         )}
       </div>

@@ -1,19 +1,12 @@
 import React, { useState } from "react";
 import {
-  DollarSign,
   Camera,
   CheckCircle,
-  XCircle,
-  Clock,
   ShieldCheck,
   TrendingUp,
-  Sliders,
-  Plus,
   Trash2,
-  Calendar as CalendarIcon,
-  Sparkles,
 } from "lucide-react";
-import { BookingRequest } from "@/types";
+import type { BookingRequest } from "@/types";
 
 const MOCK_PROVIDER_REQUESTS: BookingRequest[] = [
   {
@@ -122,11 +115,11 @@ const ProviderDashboard: React.FC = () => {
 
         <div className="bg-[#16181E] border border-[#282C37] p-5 rounded-2xl">
           <span className="text-[10px] text-gray-500 uppercase tracking-widest font-bold block mb-1">
-            Pending Escrow
+            Direct payments recorded
           </span>
           <span className="text-2xl font-black text-[#D4AF37]">₦530,000</span>
           <span className="text-[11px] text-gray-400 mt-1 block">
-            Locked in 2 active projects
+            Pixora does not hold customer payments
           </span>
         </div>
 
@@ -215,8 +208,7 @@ const ProviderDashboard: React.FC = () => {
                         onClick={() => handleAction(req.id, "confirmed")}
                         className="flex-1 py-3 bg-[#D4AF37] hover:bg-[#C5A028] text-black font-bold text-xs uppercase tracking-wider rounded-xl transition-all cursor-pointer flex items-center justify-center gap-2"
                       >
-                        <CheckCircle className="w-4 h-4" /> Accept Project &
-                        Lock Escrow
+                        <CheckCircle className="w-4 h-4" /> Accept Project
                       </button>
                       <button
                         onClick={() => handleAction(req.id, "cancelled")}

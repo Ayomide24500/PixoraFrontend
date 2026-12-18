@@ -75,9 +75,12 @@ const Footer = () => {
               </span>
             </li>
             <li>
-              <span className="cursor-pointer hover:text-pixora-gold transition-colors">
+              <Link
+                to="/contact"
+                className="cursor-pointer hover:text-pixora-gold transition-colors"
+              >
                 Support Center
-              </span>
+              </Link>
             </li>
           </ul>
         </div>

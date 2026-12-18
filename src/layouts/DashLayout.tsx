@@ -15,9 +15,8 @@ import {
   Camera,
   DollarSign,
   Briefcase,
-  User,
 } from "lucide-react";
-import { Role } from "../types";
+import type { Role } from "../types";
 
 interface DashboardLayoutProps {
   role: Role;

@@ -1,26 +1,39 @@
-import React, { useState } from "react";
-import { Menu, X, User } from "lucide-react";
+import React, { useCallback, useRef, useState } from "react";
+import { Menu, X, User, LayoutDashboard, LogOut, Bell } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import pic from "../assets/logo.png";
+import { useAuth } from "@/context/AuthContext";
+import { useSocket } from "@/context/SocketContext";
+import { AnimatedDropdown } from "@/components/animations/AnimatedDropdown";
+import useDropdownDismiss from "@/components/animations/useDropdownDismiss";
 
 interface NavbarProps {
-  activeRole: "customer" | "provider" | "admin";
-  onRoleChange: (role: "customer" | "provider" | "admin") => void;
+  activeRole?: "customer" | "provider" | "admin";
+  onRoleChange?: (role: "customer" | "provider" | "admin") => void;
   onOpenAuth: () => void;
 }
 
-const Navbar: React.FC<NavbarProps> = ({
-  activeRole,
-  onRoleChange,
-  onOpenAuth,
-}) => {
+const Navbar: React.FC<NavbarProps> = ({ onOpenAuth }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
+  const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+  const { user, isAuthenticated, logout } = useAuth();
+  const { unreadCount } = useSocket();
+  const navigate = useNavigate();
+  const closeMobileMenu = useCallback(() => setMobileMenuOpen(false), []);
+  useDropdownDismiss(headerRef, mobileMenuOpen, closeMobileMenu, mobileMenuButtonRef);
+
+  const handleLogout = async () => {
+    await logout();
+    setMobileMenuOpen(false);
+    navigate("/");
+  };
 
   return (
-    <header className="sticky top-0 z-50 bg-pixora-dark/90 backdrop-blur-md border-b border-pixora-border">
+    <header ref={headerRef} className="sticky top-0 z-50 bg-pixora-dark/90 backdrop-blur-md border-b border-pixora-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
         {/* Brand Logo & Tagline */}
-        <div className="flex items-center gap-3 cursor-pointer">
-          {/* Logo with inverted dark-to-light filter and gold drop glow */}
+        <Link to="/" className="flex items-center gap-3 cursor-pointer">
           <img
             src={pic}
             alt="Pixora Logo"
@@ -34,52 +47,90 @@ const Navbar: React.FC<NavbarProps> = ({
               Where Vision Becomes Visual
             </span>
           </div>
-        </div>
+        </Link>
 
         {/* Desktop Navigation Links */}
         <nav className="hidden md:flex items-center gap-8 text-sm font-medium text-gray-300">
           <a
-            href="#explore"
+            href="/#explore"
             className="hover:text-pixora-gold transition-colors"
           >
             Explore Talent
           </a>
           <a
-            href="#equipment"
-            className="hover:text-pixora-gold transition-colors"
-          >
-            Equipment Gear
-          </a>
-          <a
-            href="#how-it-works"
+            href="/#how-it-works"
             className="hover:text-pixora-gold transition-colors"
           >
             How it Works
           </a>
+          <Link
+            to="/contact"
+            className="hover:text-pixora-gold transition-colors"
+          >
+            Support
+          </Link>
         </nav>
 
-        {/* Right Side Actions & Role Switcher */}
-        <div className="hidden lg:flex items-center gap-4">
-          <button
-            onClick={onOpenAuth}
-            className="px-5 py-2.5 rounded-xl bg-pixora-card border border-pixora-border hover:border-pixora-gold text-white text-sm font-medium transition-colors flex items-center gap-2"
-          >
-            <User className="w-4 h-4 text-pixora-gold" />
-            <span>Sign In</span>
-          </button>
+        {/* Right Side Actions */}
+        <div className="hidden md:flex items-center gap-3">
+          {isAuthenticated && user ? (
+            <>
+              <button
+                onClick={() => navigate("/dashboard")}
+                className="relative px-4 py-2.5 rounded-xl bg-pixora-gold hover:bg-pixora-goldHover text-black text-sm font-semibold transition-all flex items-center gap-2 shadow-lg shadow-pixora-gold/10"
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Dashboard</span>
+                {unreadCount > 0 && (
+                  <span className="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-black text-pixora-gold text-[10px] font-bold">
+                    {unreadCount}
+                  </span>
+                )}
+              </button>
+              <button
+                onClick={handleLogout}
+                title="Sign Out"
+                className="p-2.5 rounded-xl bg-pixora-card border border-pixora-border hover:border-rose-500/40 text-gray-300 hover:text-rose-300 transition-colors"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={onOpenAuth}
+              className="px-5 py-2.5 rounded-xl bg-pixora-card border border-pixora-border hover:border-pixora-gold text-white text-sm font-medium transition-colors flex items-center gap-2"
+            >
+              <User className="w-4 h-4 text-pixora-gold" />
+              <span>Sign In</span>
+            </button>
+          )}
         </div>
 
         {/* Mobile Menu Button */}
         <div className="flex md:hidden items-center gap-3">
+          {isAuthenticated && user ? (
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="relative px-3 py-1.5 rounded-lg bg-pixora-gold text-black font-semibold text-xs flex items-center gap-1.5"
+            >
+              <Bell className="w-3.5 h-3.5" />
+              <span>Workspace</span>
+            </button>
+          ) : (
+            <button
+              onClick={onOpenAuth}
+              className="px-3 py-1.5 rounded-lg bg-pixora-gold text-black font-semibold text-xs"
+            >
+              Sign In
+            </button>
+          )}
           <button
-            onClick={onOpenAuth}
-            className="px-3 py-1.5 rounded-lg bg-pixora-gold text-black font-semibold text-xs"
-          >
-            Sign In
-          </button>
-          <button
+            ref={mobileMenuButtonRef}
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
             className="text-gray-300 hover:text-white p-1 focus:outline-none"
+            aria-label="Toggle menu"
+            aria-expanded={mobileMenuOpen}
+            aria-controls="pixora-mobile-navigation"
           >
             {mobileMenuOpen ? (
               <X className="w-7 h-7" />
@@ -91,80 +142,52 @@ const Navbar: React.FC<NavbarProps> = ({
       </div>
 
       {/* Mobile Dropdown Menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden bg-pixora-card border-b border-pixora-border px-4 pt-4 pb-6 space-y-4 animate-fade-in">
+      <AnimatedDropdown open={mobileMenuOpen} className="md:hidden origin-top border-b border-pixora-border bg-pixora-card px-4 pb-6 pt-4">
+          <nav id="pixora-mobile-navigation" aria-label="Mobile navigation" className="space-y-4">
           <div className="flex flex-col space-y-3 text-sm text-gray-300">
             <a
-              href="#explore"
+              href="/#explore"
               onClick={() => setMobileMenuOpen(false)}
               className="py-2 hover:text-pixora-gold"
             >
               Explore Talent
             </a>
             <a
-              href="#equipment"
-              onClick={() => setMobileMenuOpen(false)}
-              className="py-2 hover:text-pixora-gold"
-            >
-              Equipment Gear
-            </a>
-            <a
-              href="#how-it-works"
+              href="/#how-it-works"
               onClick={() => setMobileMenuOpen(false)}
               className="py-2 hover:text-pixora-gold"
             >
               How it Works
             </a>
+            <Link
+              to="/contact"
+              onClick={() => setMobileMenuOpen(false)}
+              className="py-2 hover:text-pixora-gold"
+            >
+              Support Center
+            </Link>
+            {isAuthenticated && user && (
+              <>
+                <button
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    navigate("/dashboard");
+                  }}
+                  className="py-2 text-left text-pixora-gold font-semibold"
+                >
+                  Open {user.role} dashboard
+                </button>
+                <button
+                  onClick={handleLogout}
+                  className="py-2 text-left text-rose-400 font-medium"
+                >
+                  Sign Out
+                </button>
+              </>
+            )}
           </div>
-
-          <div className="pt-3 border-t border-pixora-border">
-            <p className="text-[10px] uppercase text-gray-500 font-semibold mb-2">
-              Switch View Mode:
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                onClick={() => {
-                  onRoleChange("customer");
-                  setMobileMenuOpen(false);
-                }}
-                className={`py-2 rounded-lg text-xs font-medium text-center ${
-                  activeRole === "customer"
-                    ? "bg-pixora-gold text-black"
-                    : "bg-black/40 text-gray-400"
-                }`}
-              >
-                Customer
-              </button>
-              <button
-                onClick={() => {
-                  onRoleChange("provider");
-                  setMobileMenuOpen(false);
-                }}
-                className={`py-2 rounded-lg text-xs font-medium text-center ${
-                  activeRole === "provider"
-                    ? "bg-pixora-gold text-black"
-                    : "bg-black/40 text-gray-400"
-                }`}
-              >
-                Provider
-              </button>
-              <button
-                onClick={() => {
-                  onRoleChange("admin");
-                  setMobileMenuOpen(false);
-                }}
-                className={`py-2 rounded-lg text-xs font-medium text-center ${
-                  activeRole === "admin"
-                    ? "bg-pixora-gold text-black"
-                    : "bg-black/40 text-gray-400"
-                }`}
-              >
-                Admin
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+          </nav>
+      </AnimatedDropdown>
     </header>
   );
 };
