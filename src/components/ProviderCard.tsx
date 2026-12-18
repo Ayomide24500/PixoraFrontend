@@ -213,6 +213,16 @@ export const ProviderGrid: React.FC<ProviderGridProps> = ({
     verifiedOnly,
   });
 
+  const hasActiveFilters = Boolean(
+  q ||
+    category ||
+    location ||
+    minPrice ||
+    maxPrice ||
+    availableDate ||
+    verifiedOnly,
+);
+
   const handleToggleFavorite = async (providerId: string) => {
     try {
       const res = await favoriteToggle(providerId);
@@ -223,6 +233,11 @@ export const ProviderGrid: React.FC<ProviderGridProps> = ({
       enqueueSnackbar(getApiErrorMessage(err), { variant: "error" });
     }
   };
+
+  const friendlyError = (error: string) =>
+  /network error|failed to fetch|timeout/i.test(error)
+    ? "We couldn't load creators right now. Please check your connection and try again."
+    : error;
 
   return (
     <section
@@ -366,32 +381,39 @@ export const ProviderGrid: React.FC<ProviderGridProps> = ({
         </div>
       )}
 
-      {/* Error State */}
-      {!loading && error && (
-        <div className="bg-pixora-card border border-rose-500/30 rounded-2xl p-8 text-center space-y-3">
-          <p className="text-sm text-rose-300">{error}</p>
-          <button
-            onClick={() => void refetch()}
-            className="px-4 py-2 bg-pixora-gold text-black text-xs font-bold rounded-xl"
-          >
-            Retry Discovery
-          </button>
-        </div>
-      )}
+   {/* Error State */}
+{!loading && error && (
+  <div className="bg-pixora-card border border-pixora-border rounded-2xl p-10 text-center space-y-3">
+    <Camera className="w-8 h-8 text-pixora-gold mx-auto opacity-80" />
+    <h3 className="text-base font-bold text-white">Creators are unavailable</h3>
+    <p className="text-xs text-gray-400 max-w-md mx-auto">
+      {friendlyError(error)}
+    </p>
+    <button
+      onClick={() => void refetch()}
+      className="px-4 py-2 bg-pixora-gold text-black text-xs font-bold rounded-xl"
+    >
+      Try Again
+    </button>
+  </div>
+)}
 
-      {/* Empty State */}
-      {!loading && !error && providers.length === 0 && (
-        <div className="bg-pixora-card border border-pixora-border rounded-2xl p-12 text-center space-y-2">
-          <Camera className="w-8 h-8 text-pixora-gold mx-auto opacity-80" />
-          <h3 className="text-base font-bold text-white">
-            No matching creators found
-          </h3>
-          <p className="text-xs text-gray-400 max-w-md mx-auto">
-            Try widening your location, budget, or category filters — or sign up
-            as a Visual Creator to list your studio on Pixora.
-          </p>
-        </div>
-      )}
+    {/* Empty State */}
+{!loading && !error && providers.length === 0 && (
+  <div className="bg-pixora-card border border-pixora-border rounded-2xl p-12 text-center space-y-2">
+    <Camera className="w-8 h-8 text-pixora-gold mx-auto opacity-80" />
+    <h3 className="text-base font-bold text-white">
+      {hasActiveFilters
+        ? "No matching creators found"
+        : "No creators have joined yet"}
+    </h3>
+    <p className="text-xs text-gray-400 max-w-md mx-auto">
+      {hasActiveFilters
+        ? "Try widening your location, budget, or category filters."
+        : "Be the first to list your studio on Pixora. Sign up as a Visual Creator to get discovered."}
+    </p>
+  </div>
+)}
 
       {/* Real Provider Cards */}
       {!loading && !error && providers.length > 0 && (
